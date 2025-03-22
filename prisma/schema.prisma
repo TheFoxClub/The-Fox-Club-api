@@ -1,0 +1,82 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  wallet    String   @unique
+  balance   Float    @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Raffle {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  type           PriceType     @default(SOL)
+  nftType        String
+  address        String
+  tokenName      String
+  tx             String        @unique
+  name           String
+  creator        String
+  image          String
+  mint           String
+  price          Float         @default(0)
+  ticketsSold    Int           @default(0)
+  startTime      DateTime      @default(now())
+  endTime        DateTime
+  winner         String?
+  winnerTx       String?
+  collectionName String
+  attributes     Attributes[]
+  likes          String[]
+  deleted        Boolean       @default(false)
+  description    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  RaffleEntry    RaffleEntry[]
+}
+
+enum PriceType {
+  SOL
+  SPL
+}
+
+type Attributes {
+  traitType String
+  value     String
+}
+
+model Token {
+  id       String  @id @default(auto()) @map("_id") @db.ObjectId
+  name     String
+  address  String  @unique
+  icon     String?
+  decimals Int
+}
+
+model RaffleEntry {
+  id               String @id @default(auto()) @map("_id") @db.ObjectId
+  tx               String @unique
+  raffleId         String @db.ObjectId
+  Raffle           Raffle @relation(fields: [raffleId], references: [id])
+  wallet           String
+  purchasedTickets Int
+  process          String
+}
+
+model RaffleVerified {
+  id      String  @id @default(auto()) @map("_id") @db.ObjectId
+  image   String?
+  project String
+  candyId String? @unique
+  type    String
+}
