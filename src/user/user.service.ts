@@ -194,6 +194,8 @@ export class UserService {
       },
     });
 
+    console.log(reafflesCreated)
+
     const rafflesPurchased = await this.raffleEntryRepository.aggregate({
       pipeline: [
         {
