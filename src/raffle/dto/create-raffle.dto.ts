@@ -57,4 +57,7 @@ export class CreateRaffleDto {
   @IsOptional()
   @IsString()
   description: string;
+  
+  @IsNumber()
+  fee: number
 }

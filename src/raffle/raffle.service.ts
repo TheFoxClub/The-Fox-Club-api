@@ -45,7 +45,8 @@ export class RaffleService {
       name,
       collectionName,
       description,
-      nftType
+      nftType,
+      fee
     } = createRaffleDto;
 
     try {
@@ -71,6 +72,7 @@ export class RaffleService {
 
       const raffle = await this.raffleRepository.create({
         data: {
+          fee,
           type,
           address,
           tokenName,
