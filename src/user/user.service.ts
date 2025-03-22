@@ -229,7 +229,6 @@ export class UserService {
             collectionName: '$raffleDetails.collectionName',
             price: '$raffleDetails.price',
             tokenName: '$raffleDetails.tokenName',
-            maxTicketsSold: '$raffleDetails.maxTicketsSold',
             ticketsSold: '$raffleDetails.ticketsSold',
             likes: '$raffleDetails.likes',
             winner: '$raffleDetails.winner',
