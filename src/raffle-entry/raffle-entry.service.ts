@@ -32,7 +32,7 @@ export class RaffleEntryService {
         throw new BadRequestException('Raffle not found');
       }
 
-      if (raffle.endDate && new Date() > new Date(raffle.endDate)) {
+      if (raffle.endTime && new Date() > new Date(raffle.endTime)) {
         throw new BadRequestException('Raffle já finalizada.');
       }
 
@@ -157,7 +157,7 @@ export class RaffleEntryService {
       throw new BadRequestException('Raffle not found');
     }
 
-    if (raffle.endDate && new Date() > new Date(raffle.endDate)) {
+    if (raffle.endTime && new Date() > new Date(raffle.endTime)) {
       throw new BadRequestException('Raffle já finalizada.');
     }
 
