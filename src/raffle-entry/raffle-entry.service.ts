@@ -32,6 +32,10 @@ export class RaffleEntryService {
         throw new BadRequestException('Raffle not found');
       }
 
+      if (raffle.endDate && new Date() > new Date(raffle.endDate)) {
+        throw new BadRequestException('Raffle já finalizada.');
+      }
+
       const userTickets = await this.raffleEntryRepository.getAll({
         where: {
           wallet,
@@ -151,6 +155,10 @@ export class RaffleEntryService {
 
     if (!raffle) {
       throw new BadRequestException('Raffle not found');
+    }
+
+    if (raffle.endDate && new Date() > new Date(raffle.endDate)) {
+      throw new BadRequestException('Raffle já finalizada.');
     }
 
     const userTickets = await this.raffleEntryRepository.getAll({
