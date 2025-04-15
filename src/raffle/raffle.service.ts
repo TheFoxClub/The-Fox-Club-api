@@ -16,12 +16,15 @@ import { Client, TextChannel, EmbedBuilder } from 'discord.js';
 import { LikeRaffleDto } from './dto/like-raffle.dto';
 import * as bs58 from 'bs58';
 import { sign } from 'tweetnacl';
+import { RaffleEntryRepository } from 'src/raffle-entry/raffle-entry.repository';
 
 @Injectable()
 export class RaffleService {
   constructor(
     private readonly raffleRepository: RaffleRepository,
     private readonly raffleVerifiedRepository: RaffleVerifiedRepository,
+    private raffleEntryRepository: RaffleEntryRepository,
+
     @Inject('Solana') private readonly connection: Connection,
     @InjectQueue(SENDER_QUEUE) private readonly senderQueue: Queue,
     @InjectQueue(NOTIFIER_QUEUE) private readonly notifierQueue: Queue,
@@ -46,7 +49,7 @@ export class RaffleService {
       collectionName,
       description,
       nftType,
-      fee
+      fee,
     } = createRaffleDto;
 
     try {
@@ -87,7 +90,7 @@ export class RaffleService {
           attributes,
           tx: txSignature,
           description: description,
-          nftType
+          nftType,
         },
       });
 
@@ -101,7 +104,7 @@ export class RaffleService {
         {
           raffleId: raffle.id,
           endTime: raffle.endTime,
-          nftType: raffle.nftType
+          nftType: raffle.nftType,
         },
         {
           delay: timeUntilEnd,
@@ -184,8 +187,28 @@ export class RaffleService {
     return raffle;
   }
 
-  async getAll() {
+  async getAll(wallet?: string) {
     const raffles = await this.raffleRepository.getAll();
+
+    if (wallet) {
+      const raffleIds = raffles.map((r) => r.id);
+      const walletEntriesCountList =
+        await this.raffleEntryRepository.groupByRaffleId(wallet, raffleIds);
+
+      const countMap = walletEntriesCountList.reduce(
+        (acc, item) => {
+          acc[item.raffleId] = item.count;
+          return acc;
+        },
+        {} as Record<string, number>,
+      );
+
+      return raffles.map((raffle) => ({
+        ...raffle,
+        walletEntriesCount: countMap[raffle.id] || 0,
+      }));
+    }
+
     return raffles;
   }
 

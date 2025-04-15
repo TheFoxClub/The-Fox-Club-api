@@ -14,4 +14,23 @@ export class RaffleEntryRepository {
   update = this.prisma.raffleEntry.update;
 
   aggregate = this.prisma.raffleEntry.aggregateRaw
+
+  async groupByRaffleId(wallet: string, raffleIds: string[]) {
+    const results = await this.prisma.raffleEntry.groupBy({
+      by: ['raffleId'],
+      where: {
+        wallet: wallet,
+        raffleId: { in: raffleIds },
+      },
+      _sum: {
+        purchasedTickets: true,
+      },
+    });
+
+    // Mapeia o resultado para um formato mais amigável
+    return results.map(item => ({
+      raffleId: item.raffleId,
+      count: item._sum.purchasedTickets || 0,
+    }));
+  }
 }

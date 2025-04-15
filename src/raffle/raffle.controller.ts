@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { RaffleService } from './raffle.service';
 import { CreateRaffleDto } from './dto/create-raffle.dto';
 import { LikeRaffleDto } from './dto/like-raffle.dto';
@@ -18,8 +18,8 @@ export class RaffleController {
   }
 
   @Get()
-  getAll() {
-    return this.raffleService.getAll();
+  async getAll(@Query('wallet') wallet?: string) {
+    return this.raffleService.getAll(wallet);
   }
 
   @Post('like')
