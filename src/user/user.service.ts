@@ -33,7 +33,7 @@ export class UserService {
 
     let allItems: any[] = [];
     let currentPage = 1;
-    const limit = 100;
+    const limit = 1000;
     while (true) {
       try {
         const response = await axios.post(
@@ -101,84 +101,7 @@ export class UserService {
       };
     });
 
-    // if (project.type === 'Metaplex Core NFT') {
-    //   let allItems: any[] = [];
-    //   let currentPage = 1;
-    //   const limit = 100;
-    //   while (true) {
-    //     try {
-    //       const response = await axios.post(
-    //         `https://mainnet.helius-rpc.com/?api-key=90613f30-b108-43b6-a7df-7cfb47118557`,
-    //         {
-    //           jsonrpc: '2.0',
-    //           id: '',
-    //           method: 'getAssetsByOwner',
-    //           params: {
-    //             ownerAddress: owner,
-    //             page: currentPage,
-    //             limit: limit,
-    //             options: {
-    //               showUnverifiedCollections: false,
-    //               showCollectionMetadata: false,
-    //               showGrandTotal: false,
-    //               showFungible: false,
-    //               showNativeBalance: false,
-    //               showInscription: false,
-    //               showZeroBalance: false,
-    //             },
-    //           },
-    //         },
-    //       );
-
-    //       const { items, total } = response.data.result;
-
-    //       const grouping = items.filter(
-    //         (item) => item.grouping[0]?.group_value === candyId,
-    //       );
-
-    //       allItems = [...allItems, ...grouping];
-
-    //       if (allItems.length >= total) {
-    //         break;
-    //       }
-
-    //       currentPage++;
-    //     } catch (error) {
-    //       console.error(error);
-    //       throw error;
-    //     }
-    //   }
-
-    //   return allItems.map((item) => {
-    //     return {
-    //       tokenAddress: item.id,
-    //       name: item.content.metadata.name,
-    //       image: item.content.links.image,
-    //       traits: item.content.metadata.attributes,
-    //       compressed: false,
-    //     };
-    //   });
-    // }
-
-    // const { items } = await connectionWrapped.getAssetsByOwner({
-    //   ownerAddress: owner,
-    //   compressed: project.type === 'Compressed NFT' ? true : false,
-    //   creatorAddress: project.candyId,
-    // });
-
-    // if (!items.length) return [];
-
-    // const formattedItems = items.map((item) => {
-    //   return {
-    //     tokenAddress: item.id,
-    //     name: item.content.metadata.name,
-    //     image: item.content.links.image,
-    //     traits: item.content.metadata.attributes,
-    //     type: project.type,
-    //   };
-    // });
-
-    // return formattedItems;
+    
   }
 
   async profile(wallet: string) {
