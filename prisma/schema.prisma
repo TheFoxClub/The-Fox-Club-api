@@ -93,6 +93,7 @@ model Auction {
   nftMint             String
   bidTokenMint        String?
   image               String
+  fee                 Int
   name                String
   startTime           DateTime
   endTime             DateTime

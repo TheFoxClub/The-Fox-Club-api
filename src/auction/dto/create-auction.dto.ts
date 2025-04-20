@@ -56,4 +56,7 @@ export class CreateAuctionDto {
 
   @IsNotEmpty()
   attributes: any;
+
+  @IsNumber()
+  fee: number
 }

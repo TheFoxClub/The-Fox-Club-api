@@ -38,7 +38,8 @@ export class AuctionService {
       bidIncrementPercent,
       collectionName, 
       tokenName,
-      attributes
+      attributes,
+      fee
     } = createAuctionDto;
 
     try {
@@ -84,7 +85,8 @@ export class AuctionService {
           tx: txSignature,
           collectionName, 
           tokenName,
-          attributes
+          attributes,
+          fee
         },
       });
 
