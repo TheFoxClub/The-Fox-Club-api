@@ -118,6 +118,5 @@ model Bid {
   bidder    String
   amount    Float
   tx        String   @unique
-  b         Boolean  @default(false)
   createdAt DateTime @default(now())
 }
