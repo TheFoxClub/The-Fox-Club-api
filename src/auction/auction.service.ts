@@ -36,10 +36,10 @@ export class AuctionService {
       name,
       nftType,
       bidIncrementPercent,
-      collectionName, 
+      collectionName,
       tokenName,
       attributes,
-      fee
+      fee,
     } = createAuctionDto;
 
     try {
@@ -83,10 +83,10 @@ export class AuctionService {
           nftType,
           bidIncrementPercent,
           tx: txSignature,
-          collectionName, 
+          collectionName,
           tokenName,
           attributes,
-          fee
+          fee,
         },
       });
 
@@ -132,8 +132,8 @@ export class AuctionService {
   async getAll() {
     const auctions = await this.auctionRepository.getAll({
       include: {
-        bids: true
-      }
+        bids: true,
+      },
     });
     return auctions;
   }
@@ -165,9 +165,8 @@ export class AuctionService {
         );
       }
     } else {
-      const required = Math.ceil(
-        Number(previousTotal) * (auction.bidIncrementPercent / 100),
-      );
+      const required =
+        Number(previousTotal) * (auction.bidIncrementPercent / 100);
 
       if (amount < required) {
         throw new BadRequestException(
