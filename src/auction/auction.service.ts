@@ -129,32 +129,31 @@ export class AuctionService {
     return auction;
   }
 
-async getAll() {
-  const auctions = await this.auctionRepository.getAll({
-    include: { bids: true },
-  });
+  async getAll() {
+    const auctions = await this.auctionRepository.getAll({
+      include: { bids: true },
+    });
 
-  return auctions.map(auction => {
-    const sumsByWallet = auction.bids.reduce(
-      (acc, bid) => {
-        const amt = Number(bid.amount);
-        acc[bid.bidder] = (acc[bid.bidder] || 0) + amt;
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
+    return auctions.map((auction) => {
+      const sumsByWallet = auction.bids.reduce(
+        (acc, bid) => {
+          const amt = Number(bid.amount);
+          acc[bid.bidder] = (acc[bid.bidder] || 0) + amt;
+          return acc;
+        },
+        {} as Record<string, number>,
+      );
 
-    const bidsSummed = Object.entries(sumsByWallet).map(
-      ([bidder, totalAmount]) => ({ bidder, totalAmount })
-    );
+      const bidsSummed = Object.entries(sumsByWallet)
+        .map(([bidder, totalAmount]) => ({ bidder, totalAmount }))
+        .sort((a, b) => b.totalAmount - a.totalAmount);
 
-    return {
-      ...auction,
-      bids: bidsSummed,
-    };
-  });
-}
-
+      return {
+        ...auction,
+        bids: bidsSummed,
+      };
+    });
+  }
 
   async placeBid(createBidDto: CreateBidDto) {
     const { auctionId, bidder, amount, tx } = createBidDto;
