@@ -116,17 +116,24 @@ export class AuctionService {
 
   async get(id: string) {
     const auction = await this.auctionRepository.get({
-      where: {
-        id,
-      },
-      include: {
-        bids: true,
-      },
+      where: { id },
+      include: { bids: true },
     });
     if (!auction) {
       throw new NotFoundException('Auction not found');
     }
-    return auction;
+    const sumsByWallet = auction.bids.reduce(
+      (acc, bid) => {
+        const amt = Number(bid.amount);
+        acc[bid.bidder] = (acc[bid.bidder] || 0) + amt;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
+    const bidsSummed = Object.entries(sumsByWallet)
+      .map(([bidder, totalAmount]) => ({ bidder, totalAmount }))
+      .sort((a, b) => b.totalAmount - a.totalAmount);
+    return { ...auction, bids: bidsSummed };
   }
 
   async getAll() {
