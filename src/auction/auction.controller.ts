@@ -1,0 +1,29 @@
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { CreateAuctionDto } from './dto/create-auction.dto';
+import { AuctionService } from './auction.service';
+import { CreateBidDto } from './dto/create-bid.dto';
+
+@Controller('auction')
+export class AuctionController {
+  constructor(private readonly auctionService: AuctionService) {}
+
+  @Post()
+  create(@Body() createAuctionDto: CreateAuctionDto) {
+    return this.auctionService.create(createAuctionDto);
+  }
+
+  @Post('place-bid')
+  placeBid(@Body() createBidDto: CreateBidDto) {
+    return this.auctionService.placeBid(createBidDto);
+  }
+
+  @Get(':id')
+  get(@Param('id') id: string) {
+    return this.auctionService.get(id);
+  }
+
+  @Get()
+  async getAll() {
+    return this.auctionService.getAll();
+  }
+}

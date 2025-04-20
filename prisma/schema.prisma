@@ -81,3 +81,42 @@ model RaffleVerified {
   candyId String? @unique
   type    String
 }
+
+enum AuctionStatus {
+  OPEN
+  ENDED
+}
+
+model Auction {
+  id                  String        @id @default(auto()) @map("_id") @db.ObjectId
+  seller              String
+  nftMint             String
+  bidTokenMint        String?
+  image               String
+  name                String
+  startTime           DateTime
+  endTime             DateTime
+  status              AuctionStatus @default(OPEN)
+  initialBid          Float
+  highestBid          Float?
+  highestBidder       String?
+  bidIncrementPercent Float
+  tx                  String        @unique
+  nftType             String
+  tokenName           String
+  likes               String[]
+  collectionName      String
+  attributes          Attributes[]
+  bids                Bid[]
+}
+
+model Bid {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  auction   Auction  @relation(fields: [auctionId], references: [id])
+  auctionId String   @db.ObjectId
+  bidder    String
+  amount    Float
+  tx        String   @unique
+  b         Boolean  @default(false)
+  createdAt DateTime @default(now())
+}

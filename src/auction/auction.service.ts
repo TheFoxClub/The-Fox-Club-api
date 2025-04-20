@@ -1,0 +1,219 @@
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Connection, Transaction } from '@solana/web3.js';
+import { AuctionRepository } from './auction.repository';
+import { CreateAuctionDto } from './dto/create-auction.dto';
+import { SENDER_AUCTION_QUEUE } from 'src/constants';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { CreateBidDto } from './dto/create-bid.dto';
+import { BidRepository } from './bid.repository';
+import { confirmTransaction } from 'src/utils/confirmTransaction';
+
+@Injectable()
+export class AuctionService {
+  constructor(
+    private readonly auctionRepository: AuctionRepository,
+    private readonly bidRepository: BidRepository,
+    @Inject('Solana') private readonly connection: Connection,
+    @InjectQueue(SENDER_AUCTION_QUEUE) private readonly senderQueue: Queue,
+  ) {}
+
+  async create(createAuctionDto: CreateAuctionDto) {
+    const {
+      bidTokenMint,
+      endTime,
+      initialBid,
+      nftMint,
+      seller,
+      startTime,
+      tx,
+      image,
+      name,
+      nftType,
+      bidIncrementPercent,
+      collectionName, 
+      tokenName,
+      attributes
+    } = createAuctionDto;
+
+    try {
+      const txbuffer = tx as unknown as { data: Buffer };
+      const transaction = Transaction.from(txbuffer.data);
+
+      const rawTransaction = transaction.serialize();
+
+      const txSignature =
+        await this.connection.sendRawTransaction(rawTransaction);
+
+      const txSigExists = await this.auctionRepository.get({
+        where: {
+          tx: txSignature,
+        },
+      });
+
+      if (txSigExists) {
+        throw new BadRequestException('Transaction already exists');
+      }
+
+      const confirmed = await confirmTransaction({
+        connection: this.connection,
+        tx: txSignature,
+      });
+
+      if (!confirmed) {
+        throw new BadRequestException('Transaction not confirmed');
+      }
+
+      const auction = await this.auctionRepository.create({
+        data: {
+          bidTokenMint,
+          endTime: new Date(endTime),
+          startTime: new Date(startTime),
+          initialBid: Number(initialBid),
+          nftMint,
+          seller,
+          image,
+          name,
+          nftType,
+          bidIncrementPercent,
+          tx: txSignature,
+          collectionName, 
+          tokenName,
+          attributes
+        },
+      });
+
+      const startTimeMillis = new Date(auction.startTime).getTime();
+      const endTimeMillis = new Date(auction.endTime).getTime();
+
+      const timeUntilEnd = endTimeMillis - startTimeMillis;
+
+      await this.senderQueue.add(
+        'create-auction',
+        {
+          auctionId: auction.id,
+          endTime: auction.endTime,
+          nftType: auction.nftType,
+        },
+        {
+          delay: timeUntilEnd,
+          attempts: 5,
+        },
+      );
+
+      return auction;
+    } catch (error) {
+      return error;
+    }
+  }
+
+  async get(id: string) {
+    const auction = await this.auctionRepository.get({
+      where: {
+        id,
+      },
+      include: {
+        bids: true,
+      },
+    });
+    if (!auction) {
+      throw new NotFoundException('Auction not found');
+    }
+    return auction;
+  }
+
+  async getAll() {
+    const auctions = await this.auctionRepository.getAll({
+      include: {
+        bids: true
+      }
+    });
+    return auctions;
+  }
+
+  async placeBid(createBidDto: CreateBidDto) {
+    const { auctionId, bidder, amount, tx } = createBidDto;
+
+    const auction = await this.auctionRepository.get({
+      where: {
+        id: auctionId,
+      },
+    });
+
+    if (!auction || auction.status !== 'OPEN') {
+      throw new BadRequestException('Invalid Auction');
+    }
+
+    const agg = await this.bidRepository.aggregate({
+      _sum: { amount: true },
+      where: { auctionId, bidder: bidder },
+    });
+
+    const previousTotal = agg._sum.amount ?? 0;
+
+    if (previousTotal === 0) {
+      if (amount < auction.initialBid) {
+        throw new BadRequestException(
+          `The first bid must be at least ${auction.initialBid}`,
+        );
+      }
+    } else {
+      const required = Math.ceil(
+        Number(previousTotal) * (auction.bidIncrementPercent / 100),
+      );
+
+      if (amount < required) {
+        throw new BadRequestException(
+          `The minimum bid is now ${required} (increment of ${auction.bidIncrementPercent}%)`,
+        );
+      }
+    }
+
+    const txbuffer = tx as unknown as { data: Buffer };
+
+    const transaction = Transaction.from(txbuffer.data);
+
+    const rawTransaction = transaction.serialize();
+
+    const txSignature =
+      await this.connection.sendRawTransaction(rawTransaction);
+
+    const confirmed = await confirmTransaction({
+      connection: this.connection,
+      tx: txSignature,
+    });
+
+    if (!confirmed) {
+      throw new BadRequestException('Transaction not confirmed');
+    }
+
+    const bid = await this.bidRepository.create({
+      data: {
+        auctionId,
+        bidder,
+        amount,
+        tx: txSignature,
+      },
+    });
+
+    const newTotal = previousTotal + amount;
+    const currentHigh = auction.highestBid ?? 0;
+
+    if (newTotal > currentHigh) {
+      await this.auctionRepository.update({
+        where: { id: auctionId },
+        data: {
+          highestBid: newTotal,
+          highestBidder: bidder,
+        },
+      });
+    }
+
+    return bid;
+  }
+}

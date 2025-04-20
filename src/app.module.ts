@@ -9,6 +9,7 @@ import { RaffleEntryModule } from './raffle-entry/raffle-entry.module';
 import { TokenModule } from './token/token.module';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
+import { AuctionModule } from './auction/auction.module';
 
 const parsedURL = new URL(process.env.REDISCLOUD_URL);
 
@@ -17,7 +18,6 @@ const password = parsedURL.password;
 const host = parsedURL.hostname;
 const port = Number(parsedURL.port);
 
-
 @Module({
   imports: [
     ConfigModule.forRoot(),
@@ -25,6 +25,7 @@ const port = Number(parsedURL.port);
     RaffleModule,
     RaffleVerifiedModule,
     RaffleEntryModule,
+    AuctionModule,
     TokenModule,
     BullModule.forRoot({
       connection: {
