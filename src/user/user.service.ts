@@ -212,6 +212,7 @@ export class UserService {
     const auctionsToWithdraw = await this.auctionRepository.getAll({
       where: {
         status: AuctionStatus.ENDED,
+        highestBidder: { not: wallet },
         bids: {
           some: {
             bidder: wallet,
