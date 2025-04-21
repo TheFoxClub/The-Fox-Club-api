@@ -13,6 +13,8 @@ export class BidRepository {
 
   update = this.prisma.bid.update;
 
+  updateMany = this.prisma.bid.updateMany;
+
   aggregate = this.prisma.bid.aggregate;
 
 }

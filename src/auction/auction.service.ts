@@ -4,7 +4,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Connection, Transaction } from '@solana/web3.js';
+import {
+  Connection,
+  Keypair,
+  PublicKey,
+  SystemProgram,
+  Transaction,
+} from '@solana/web3.js';
 import { AuctionRepository } from './auction.repository';
 import { CreateAuctionDto } from './dto/create-auction.dto';
 import { SENDER_AUCTION_QUEUE } from 'src/constants';
@@ -13,6 +19,13 @@ import { Queue } from 'bullmq';
 import { CreateBidDto } from './dto/create-bid.dto';
 import { BidRepository } from './bid.repository';
 import { confirmTransaction } from 'src/utils/confirmTransaction';
+import { AuctionStatus } from '@prisma/client';
+import {
+  createTransferInstruction,
+  getAssociatedTokenAddress,
+  TOKEN_PROGRAM_ID,
+} from '@solana/spl-token';
+import * as bs58 from 'bs58';
 
 @Injectable()
 export class AuctionService {
@@ -240,5 +253,87 @@ export class AuctionService {
     }
 
     return bid;
+  }
+
+  async withdrawAll(auctionId: string, bidder: string) {
+    const auction = await this.auctionRepository.get({
+      where: { id: auctionId },
+      include: { bids: true },
+    });
+    if (
+      !auction ||
+      auction.status !== AuctionStatus.ENDED ||
+      auction.highestBidder === bidder
+    ) {
+      throw new BadRequestException('No withdrawal allowed');
+    }
+    const userBids = auction.bids.filter(
+      (b) => b.bidder === bidder && !b.withdrawn,
+    );
+    if (userBids.length === 0) {
+      throw new BadRequestException('There are no bids to redeem');
+    }
+    const totalAmount = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
+    const tx = new Transaction();
+    if (auction.tokenName === 'SOL') {
+      tx.add(
+        SystemProgram.transfer({
+          fromPubkey: new PublicKey(process.env.PK),
+          toPubkey: new PublicKey(bidder),
+          lamports: totalAmount,
+        }),
+      );
+    } else {
+      const mint = new PublicKey(auction.bidTokenMint);
+      const vaultAta = await getAssociatedTokenAddress(
+        mint,
+        new PublicKey(process.env.ADMIN),
+        true,
+      );
+      const bidderAta = await getAssociatedTokenAddress(
+        mint,
+        new PublicKey(bidder),
+      );
+      tx.add(
+        createTransferInstruction(
+          vaultAta,
+          bidderAta,
+          new PublicKey(process.env.ADMIN),
+          totalAmount,
+          [],
+          TOKEN_PROGRAM_ID,
+        ),
+      );
+    }
+
+    tx.feePayer = new PublicKey(process.env.PK);
+    const { blockhash } = await this.connection.getLatestBlockhash();
+    tx.recentBlockhash = blockhash;
+
+    const keypair = Keypair.fromSecretKey(
+      bs58.default.decode(process.env.PK as string),
+    );
+
+    tx.partialSign(keypair);
+
+    const rawTransaction = tx.serialize();
+
+    const txSignature =
+      await this.connection.sendRawTransaction(rawTransaction);
+
+    const confirmed = await confirmTransaction({
+      connection: this.connection,
+      tx: txSignature,
+    });
+
+    if (!confirmed) {
+      throw new BadRequestException('Transaction not confirmed');
+    }
+
+    await this.bidRepository.updateMany({
+      where: { auctionId, bidder, withdrawn: false },
+      data: { withdrawn: true },
+    });
+    return { totalAmount, signature: txSignature };
   }
 }
