@@ -5,6 +5,8 @@ import { RaffleVerifiedRepository } from 'src/raffle-verified/raffle-verified.re
 import axios from 'axios';
 import { RaffleRepository } from 'src/raffle/raffle.repository';
 import { RaffleEntryRepository } from 'src/raffle-entry/raffle-entry.repository';
+import { AuctionRepository } from 'src/auction/auction.repository';
+import { BidRepository } from 'src/auction/bid.repository';
 
 @Injectable()
 export class UserService {
@@ -13,6 +15,9 @@ export class UserService {
     private readonly raffleRepository: RaffleRepository,
     private readonly raffleEntryRepository: RaffleEntryRepository,
     private readonly raffleVerifiedRepository: RaffleVerifiedRepository,
+    private readonly auctionRepository: AuctionRepository,
+    private readonly bidRepository: BidRepository
+
   ) {}
 
   async getAll() {
@@ -117,8 +122,6 @@ export class UserService {
       },
     });
 
-    console.log(reafflesCreated)
-
     const rafflesPurchased = await this.raffleEntryRepository.aggregate({
       pipeline: [
         {
@@ -188,5 +191,34 @@ export class UserService {
       favouriteRaffles,
       user,
     };
+  }
+
+  async profileAuction(wallet: string) {
+    const auctionsCreated = await this.auctionRepository.getAll({
+      where: {
+        seller: wallet,
+      },
+    });
+
+    const favouriteAuctions = await this.auctionRepository.getAll({
+      where: {
+        likes: {
+          has: wallet,
+        },
+      },
+    });
+
+    const user = await this.userRepository.get({
+      where: {
+        wallet,
+      },
+    });
+
+    return {
+      auctionsCreated,
+      favouriteAuctions,
+      user,
+    };
+
   }
 }

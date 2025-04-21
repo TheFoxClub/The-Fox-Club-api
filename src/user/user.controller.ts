@@ -14,4 +14,9 @@ export class UserController {
   profile(@Param('owner') owner: string) {
     return this.userService.profile(owner)
   }
+
+  @Get('profile-auction/:owner')
+  profileAuction(@Param('owner') owner: string) {
+    return this.userService.profileAuction(owner)
+  }
 }
