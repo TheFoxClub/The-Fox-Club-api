@@ -26,6 +26,7 @@ import {
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 import * as bs58 from 'bs58';
+import { WithdrawBidDto } from './dto/withdraw-bid-dto';
 
 @Injectable()
 export class AuctionService {
@@ -135,7 +136,8 @@ export class AuctionService {
     if (!auction) {
       throw new NotFoundException('Auction not found');
     }
-    const sumsByWallet = auction.bids.reduce(
+    const validBids = auction.bids.filter((b) => !b.withdrawn);
+    const sumsByWallet = validBids.reduce(
       (acc, bid) => {
         const amt = Number(bid.amount);
         acc[bid.bidder] = (acc[bid.bidder] || 0) + amt;
@@ -155,7 +157,8 @@ export class AuctionService {
     });
 
     return auctions.map((auction) => {
-      const sumsByWallet = auction.bids.reduce(
+      const validBids = auction.bids.filter((b) => !b.withdrawn);
+      const sumsByWallet = validBids.reduce(
         (acc, bid) => {
           const amt = Number(bid.amount);
           acc[bid.bidder] = (acc[bid.bidder] || 0) + amt;
@@ -163,15 +166,10 @@ export class AuctionService {
         },
         {} as Record<string, number>,
       );
-
       const bidsSummed = Object.entries(sumsByWallet)
         .map(([bidder, totalAmount]) => ({ bidder, totalAmount }))
         .sort((a, b) => b.totalAmount - a.totalAmount);
-
-      return {
-        ...auction,
-        bids: bidsSummed,
-      };
+      return { ...auction, bids: bidsSummed };
     });
   }
 
@@ -255,7 +253,8 @@ export class AuctionService {
     return bid;
   }
 
-  async withdrawAll(auctionId: string, bidder: string) {
+  async withdrawBid(withdrawBidDto: WithdrawBidDto) {
+    const { auctionId, bidder } = withdrawBidDto;
     const auction = await this.auctionRepository.get({
       where: { id: auctionId },
       include: { bids: true },
@@ -267,13 +266,24 @@ export class AuctionService {
     ) {
       throw new BadRequestException('No withdrawal allowed');
     }
-    const userBids = auction.bids.filter(
-      (b) => b.bidder === bidder && !b.withdrawn,
-    );
-    if (userBids.length === 0) {
+
+    const agg = await this.bidRepository.aggregate({
+      where: { auctionId, bidder, withdrawn: false },
+      _sum: { amount: true },
+    });
+    const totalAmount = Number(agg._sum?.amount ?? 0);
+    if (totalAmount === 0) {
       throw new BadRequestException('There are no bids to redeem');
     }
-    const totalAmount = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
+
+    const updateResult = await this.bidRepository.updateMany({
+      where: { auctionId, bidder, withdrawn: false },
+      data: { withdrawn: true },
+    });
+    if (updateResult.count === 0) {
+      throw new BadRequestException('Withdrawal already processed');
+    }
+
     const tx = new Transaction();
     if (auction.tokenName === 'SOL') {
       tx.add(
@@ -305,35 +315,33 @@ export class AuctionService {
         ),
       );
     }
-
-    tx.feePayer = new PublicKey(process.env.PK);
+    tx.feePayer = new PublicKey(process.env.ADMIN);
     const { blockhash } = await this.connection.getLatestBlockhash();
     tx.recentBlockhash = blockhash;
-
     const keypair = Keypair.fromSecretKey(
       bs58.default.decode(process.env.PK as string),
     );
-
     tx.partialSign(keypair);
 
-    const rawTransaction = tx.serialize();
-
-    const txSignature =
-      await this.connection.sendRawTransaction(rawTransaction);
-
-    const confirmed = await confirmTransaction({
-      connection: this.connection,
-      tx: txSignature,
-    });
-
-    if (!confirmed) {
-      throw new BadRequestException('Transaction not confirmed');
+    const rawTx = tx.serialize();
+    let txSignature: string;
+    try {
+      txSignature = await this.connection.sendRawTransaction(rawTx);
+      const confirmed = await confirmTransaction({
+        connection: this.connection,
+        tx: txSignature,
+      });
+      if (!confirmed) {
+        throw new Error('Transaction not confirmed');
+      }
+    } catch (err) {
+      await this.bidRepository.updateMany({
+        where: { auctionId, bidder, withdrawn: true },
+        data: { withdrawn: false },
+      });
+      throw new BadRequestException(`Withdrawal failed: ${err.message}`);
     }
 
-    await this.bidRepository.updateMany({
-      where: { auctionId, bidder, withdrawn: false },
-      data: { withdrawn: true },
-    });
     return { totalAmount, signature: txSignature };
   }
 }

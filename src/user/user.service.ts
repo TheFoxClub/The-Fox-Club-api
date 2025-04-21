@@ -7,6 +7,7 @@ import { RaffleRepository } from 'src/raffle/raffle.repository';
 import { RaffleEntryRepository } from 'src/raffle-entry/raffle-entry.repository';
 import { AuctionRepository } from 'src/auction/auction.repository';
 import { BidRepository } from 'src/auction/bid.repository';
+import { AuctionStatus } from '@prisma/client';
 
 @Injectable()
 export class UserService {
@@ -208,6 +209,19 @@ export class UserService {
       },
     });
 
+    const auctionsToWithdraw = await this.auctionRepository.getAll({
+      where: {
+        status: AuctionStatus.ENDED,
+        bids: {
+          some: {
+            bidder: wallet,
+            withdrawn: false,
+          },
+        },
+      },
+      include: { bids: true },
+    });
+
     const user = await this.userRepository.get({
       where: {
         wallet,
@@ -217,8 +231,8 @@ export class UserService {
     return {
       auctionsCreated,
       favouriteAuctions,
+      auctionsToWithdraw,
       user,
     };
-
   }
 }
