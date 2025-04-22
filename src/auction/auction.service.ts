@@ -271,6 +271,9 @@ export class AuctionService {
       where: { auctionId, bidder, withdrawn: false },
       _sum: { amount: true },
     });
+
+    console.log(agg)
+
     const totalAmount = Number(agg._sum?.amount ?? 0);
     if (totalAmount === 0) {
       throw new BadRequestException('There are no bids to redeem');
