@@ -24,6 +24,7 @@ import { AuctionStatus } from '@prisma/client';
 import {
   createTransferInstruction,
   getAssociatedTokenAddress,
+  getMint,
   TOKEN_PROGRAM_ID,
 } from '@solana/spl-token';
 import * as bs58 from 'bs58';
@@ -306,12 +307,15 @@ export class AuctionService {
         mint,
         new PublicKey(bidder),
       );
+
+      const { decimals } = await getMint(this.connection, mint);
+      
       tx.add(
         createTransferInstruction(
           vaultAta,
           bidderAta,
           new PublicKey(process.env.ADMIN),
-          totalAmount,
+          totalAmount * Math.pow(10, decimals),
           [],
           TOKEN_PROGRAM_ID,
         ),
