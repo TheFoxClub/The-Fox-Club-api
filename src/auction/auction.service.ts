@@ -29,6 +29,7 @@ import {
 } from '@solana/spl-token';
 import * as bs58 from 'bs58';
 import { WithdrawBidDto } from './dto/withdraw-bid-dto';
+import { WithdrawCreatorDto } from './dto/withdraw-creator-dto';
 
 @Injectable()
 export class AuctionService {
@@ -309,7 +310,7 @@ export class AuctionService {
       );
 
       const { decimals } = await getMint(this.connection, mint);
-      
+
       tx.add(
         createTransferInstruction(
           vaultAta,
@@ -350,4 +351,83 @@ export class AuctionService {
 
     return { totalAmount, signature: txSignature };
   }
+
+  async withdrawCreator(withdrawCreatorDto: WithdrawCreatorDto) {
+    const { auctionId, creator } = withdrawCreatorDto;
+    const auction = await this.auctionRepository.get({
+      where: { id: auctionId },
+    });
+    if (
+      !auction ||
+      auction.status !== AuctionStatus.ENDED ||
+      auction.seller !== creator
+    ) {
+      throw new BadRequestException('No withdrawal allowed');
+    }
+    if (auction.fundsWithdrawn) {
+      throw new BadRequestException('Funds already withdrawn');
+    }
+    await this.auctionRepository.update({
+      where: { id: auctionId },
+      data: { fundsWithdrawn: true },
+    });
+    const amount = Number(auction.highestBid);
+    const tx = new Transaction();
+    if (auction.tokenName === 'SOL') {
+      tx.add(
+        SystemProgram.transfer({
+          fromPubkey: new PublicKey(process.env.ADMIN),
+          toPubkey: new PublicKey(creator),
+          lamports: amount * LAMPORTS_PER_SOL,
+        }),
+      );
+    } else {
+      const mint = new PublicKey(auction.bidTokenMint);
+      const vaultAta = await getAssociatedTokenAddress(
+        mint,
+        new PublicKey(process.env.ADMIN),
+        true,
+      );
+      const creatorAta = await getAssociatedTokenAddress(
+        mint,
+        new PublicKey(creator),
+      );
+      const { decimals } = await getMint(this.connection, mint);
+      tx.add(
+        createTransferInstruction(
+          vaultAta,
+          creatorAta,
+          new PublicKey(process.env.ADMIN),
+          amount * Math.pow(10, decimals),
+        ),
+      );
+    }
+    tx.feePayer = new PublicKey(process.env.ADMIN);
+    const { blockhash } = await this.connection.getLatestBlockhash();
+    tx.recentBlockhash = blockhash;
+    const keypair = Keypair.fromSecretKey(
+      bs58.default.decode(process.env.PK as string),
+    );
+    tx.partialSign(keypair);
+    const rawTx = tx.serialize();
+    let txSignature: string;
+    try {
+      txSignature = await this.connection.sendRawTransaction(rawTx);
+      const confirmed = await confirmTransaction({
+        connection: this.connection,
+        tx: txSignature,
+      });
+      if (!confirmed) {
+        throw new Error('Transaction not confirmed');
+      }
+    } catch (err) {
+      await this.auctionRepository.update({
+        where: { id: auctionId },
+        data: { fundsWithdrawn: false },
+      });
+      throw new BadRequestException(`Withdrawal failed: ${err.message}`);
+    }
+    return { amount, signature: txSignature };
+  }
+  
 }

@@ -3,6 +3,7 @@ import { CreateAuctionDto } from './dto/create-auction.dto';
 import { AuctionService } from './auction.service';
 import { CreateBidDto } from './dto/create-bid.dto';
 import { WithdrawBidDto } from './dto/withdraw-bid-dto';
+import { WithdrawCreatorDto } from './dto/withdraw-creator-dto';
 
 @Controller('auction')
 export class AuctionController {
@@ -22,6 +23,11 @@ export class AuctionController {
   @Post('withdraw-bid')
   withdrawBid(@Body() withdrawBidDto: WithdrawBidDto) {
     return this.auctionService.withdrawBid(withdrawBidDto);
+  }
+
+  @Post('withdraw-creator')
+  withdrawCreator(@Body() withdrawCreatorDto: WithdrawCreatorDto) {
+    return this.auctionService.withdrawCreator(withdrawCreatorDto);
   }
 
   @Get(':id')
