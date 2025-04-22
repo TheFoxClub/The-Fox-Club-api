@@ -7,6 +7,7 @@ import {
 import {
   Connection,
   Keypair,
+  LAMPORTS_PER_SOL,
   PublicKey,
   SystemProgram,
   Transaction,
@@ -297,7 +298,7 @@ export class AuctionService {
         SystemProgram.transfer({
           fromPubkey: new PublicKey(process.env.ADMIN),
           toPubkey: new PublicKey(bidder),
-          lamports: totalAmount,
+          lamports: totalAmount * LAMPORTS_PER_SOL,
         }),
       );
     } else {
