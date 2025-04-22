@@ -256,7 +256,6 @@ export class AuctionService {
 
   async withdrawBid(withdrawBidDto: WithdrawBidDto) {
     const { auctionId, bidder } = withdrawBidDto;
-    console.log(withdrawBidDto)
     const auction = await this.auctionRepository.get({
       where: { id: auctionId },
       include: { bids: true },
@@ -269,16 +268,11 @@ export class AuctionService {
       throw new BadRequestException('No withdrawal allowed');
     }
 
-
     const userBids = auction.bids.filter(
       (b) => b.bidder === bidder && b.withdrawn === false,
     );
 
-    console.log(userBids)
-
     const totalAmount = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
-
-    console.log(totalAmount)
 
     if (totalAmount === 0) {
       throw new BadRequestException('There are no bids to redeem');

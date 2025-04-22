@@ -15,6 +15,8 @@ const confirmTransaction = async ({
         commitment: 'confirmed',
       });
 
+      console.log(confirmed)
+
       // Add a delay of 1 second before the next attempt
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
