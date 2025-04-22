@@ -183,6 +183,9 @@ export class AuctionService {
       where: {
         id: auctionId,
       },
+      include: {
+        bids: true
+      }
     });
 
     if (!auction || auction.status !== 'OPEN') {
@@ -194,7 +197,11 @@ export class AuctionService {
       where: { auctionId, bidder: bidder },
     });
 
-    const previousTotal = agg._sum.amount ?? 0;
+    const userBids = auction.bids.filter(
+      (b) => b.bidder === bidder && b.withdrawn === false,
+    );
+
+    const previousTotal = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
 
     if (previousTotal === 0) {
       if (amount < auction.initialBid) {
