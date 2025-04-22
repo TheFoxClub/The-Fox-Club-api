@@ -268,6 +268,8 @@ export class AuctionService {
       throw new BadRequestException('No withdrawal allowed');
     }
 
+    console.log(auction.bids)
+
     const userBids = auction.bids.filter(
       (b) => b.bidder === bidder && !b.withdrawn,
     );
