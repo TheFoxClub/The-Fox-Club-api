@@ -268,14 +268,14 @@ export class AuctionService {
     }
 
     const agg = await this.bidRepository.aggregate({
-      where: { auctionId: auction.id, bidder, withdrawn: false },
       _sum: { amount: true },
+      where: { auctionId: auction.id, bidder, withdrawn: false },
     });
 
     console.log(
       await this.bidRepository.aggregate({
-        where: { auctionId: auction.id, bidder, withdrawn: false },
         _sum: { amount: true },
+        where: { auctionId: auction.id, bidder, withdrawn: false },
       }),
     );
 
