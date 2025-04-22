@@ -268,12 +268,16 @@ export class AuctionService {
       throw new BadRequestException('No withdrawal allowed');
     }
 
-    console.log(auction.bids)
 
     const userBids = auction.bids.filter(
-      (b) => b.bidder === bidder && !b.withdrawn,
+      (b) => b.bidder === bidder && b.withdrawn === false,
     );
+
+    console.log(userBids)
+
     const totalAmount = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
+
+    console.log(totalAmount)
 
     if (totalAmount === 0) {
       throw new BadRequestException('There are no bids to redeem');
