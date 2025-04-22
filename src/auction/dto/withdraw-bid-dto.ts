@@ -8,4 +8,7 @@ export class WithdrawBidDto {
   @IsNotEmpty()
   @IsString()
   bidder: string;
+
+  @IsNotEmpty()
+  signature: any
 }

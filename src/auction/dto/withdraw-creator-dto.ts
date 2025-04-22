@@ -8,4 +8,7 @@ export class WithdrawCreatorDto {
   @IsNotEmpty()
   @IsString()
   creator: string;
+
+  @IsNotEmpty()
+  signature: any
 }

@@ -3,6 +3,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import {
   Connection,
@@ -30,6 +31,8 @@ import {
 import * as bs58 from 'bs58';
 import { WithdrawBidDto } from './dto/withdraw-bid-dto';
 import { WithdrawCreatorDto } from './dto/withdraw-creator-dto';
+import { sign } from 'tweetnacl';
+
 
 @Injectable()
 export class AuctionService {
@@ -184,8 +187,8 @@ export class AuctionService {
         id: auctionId,
       },
       include: {
-        bids: true
-      }
+        bids: true,
+      },
     });
 
     if (!auction || auction.status !== 'OPEN') {
@@ -201,7 +204,10 @@ export class AuctionService {
       (b) => b.bidder === bidder && b.withdrawn === false,
     );
 
-    const previousTotal = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
+    const previousTotal = userBids.reduce(
+      (sum, b) => sum + Number(b.amount),
+      0,
+    );
 
     if (previousTotal === 0) {
       if (amount < auction.initialBid) {
@@ -264,7 +270,21 @@ export class AuctionService {
   }
 
   async withdrawBid(withdrawBidDto: WithdrawBidDto) {
-    const { auctionId, bidder } = withdrawBidDto;
+    const { auctionId, bidder, signature } = withdrawBidDto;
+
+    const signMessageArray = new Uint8Array(bs58.default.decode(signature));
+    const publicKey = new PublicKey(bidder);
+
+    if (
+      !sign.detached.verify(
+        new TextEncoder().encode(`Withdraw bid from ${auctionId}`),
+        signMessageArray,
+        publicKey.toBytes(),
+      )
+    ) {
+      throw new UnauthorizedException('Invalid Signature');
+    }
+
     const auction = await this.auctionRepository.get({
       where: { id: auctionId },
       include: { bids: true },
@@ -360,7 +380,21 @@ export class AuctionService {
   }
 
   async withdrawCreator(withdrawCreatorDto: WithdrawCreatorDto) {
-    const { auctionId, creator } = withdrawCreatorDto;
+    const { auctionId, creator, signature } = withdrawCreatorDto;
+    
+    const signMessageArray = new Uint8Array(bs58.default.decode(signature));
+    const publicKey = new PublicKey(creator);
+
+    if (
+      !sign.detached.verify(
+        new TextEncoder().encode(`Withdraw from ${auctionId}`),
+        signMessageArray,
+        publicKey.toBytes(),
+      )
+    ) {
+      throw new UnauthorizedException('Invalid Signature');
+    }
+
     const auction = await this.auctionRepository.get({
       where: { id: auctionId },
     });
@@ -436,5 +470,4 @@ export class AuctionService {
     }
     return { amount, signature: txSignature };
   }
-  
 }
