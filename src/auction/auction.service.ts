@@ -288,7 +288,7 @@ export class AuctionService {
     if (auction.tokenName === 'SOL') {
       tx.add(
         SystemProgram.transfer({
-          fromPubkey: new PublicKey(process.env.PK),
+          fromPubkey: new PublicKey(process.env.ADMIN),
           toPubkey: new PublicKey(bidder),
           lamports: totalAmount,
         }),
