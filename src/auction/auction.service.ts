@@ -32,6 +32,7 @@ import * as bs58 from 'bs58';
 import { WithdrawBidDto } from './dto/withdraw-bid-dto';
 import { WithdrawCreatorDto } from './dto/withdraw-creator-dto';
 import { sign } from 'tweetnacl';
+import { LikeAuctionDto } from './dto/like-auction.dto';
 
 
 @Injectable()
@@ -469,5 +470,89 @@ export class AuctionService {
       throw new BadRequestException(`Withdrawal failed: ${err.message}`);
     }
     return { amount, signature: txSignature };
+  }
+
+  async like(likeAuctionDto: LikeAuctionDto) {
+    const { auctionId, wallet, signature } = likeAuctionDto;
+
+    const signMessageArray = new Uint8Array(bs58.default.decode(signature));
+    const publicKey = new PublicKey(wallet);
+
+    const auction = await this.auctionRepository.get({
+      where: {
+        id: auctionId,
+      },
+    });
+
+    if (!auction) {
+      throw new BadRequestException('Auction not found!');
+    }
+
+    if (auction.likes.includes(wallet)) {
+      throw new BadRequestException('Already liked!');
+    }
+
+    if (
+      !sign.detached.verify(
+        new TextEncoder().encode(`Like ${auction.name}`),
+        signMessageArray,
+        publicKey.toBytes(),
+      )
+    ) {
+      throw new BadRequestException('Invalid Signature');
+    }
+
+    return await this.auctionRepository.update({
+      where: {
+        id: auction.id,
+      },
+      data: {
+        likes: {
+          push: wallet,
+        },
+      },
+    });
+  }
+
+  async unlike(likeAuctionDto: LikeAuctionDto) {
+    const { auctionId, wallet, signature } = likeAuctionDto;
+
+    const signMessageArray = new Uint8Array(bs58.default.decode(signature));
+    const publicKey = new PublicKey(wallet);
+
+    const auction = await this.auctionRepository.get({
+      where: {
+        id: auctionId,
+      },
+    });
+
+    if (!auction) {
+      throw new BadRequestException('Auction not found!');
+    }
+
+    if (!auction.likes.includes(wallet)) {
+      throw new BadRequestException('Already unliked!');
+    }
+
+    if (
+      !sign.detached.verify(
+        new TextEncoder().encode(`Unlike ${auction.name}`),
+        signMessageArray,
+        publicKey.toBytes(),
+      )
+    ) {
+      throw new BadRequestException('Invalid Signature');
+    }
+
+    return await this.auctionRepository.update({
+      where: {
+        id: auction.id,
+      },
+      data: {
+        likes: {
+          set: auction.likes.filter((likedWallet) => likedWallet !== wallet),
+        },
+      },
+    });
   }
 }

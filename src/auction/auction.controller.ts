@@ -4,6 +4,7 @@ import { AuctionService } from './auction.service';
 import { CreateBidDto } from './dto/create-bid.dto';
 import { WithdrawBidDto } from './dto/withdraw-bid-dto';
 import { WithdrawCreatorDto } from './dto/withdraw-creator-dto';
+import { LikeAuctionDto } from './dto/like-auction.dto';
 
 @Controller('auction')
 export class AuctionController {
@@ -19,7 +20,6 @@ export class AuctionController {
     return this.auctionService.placeBid(createBidDto);
   }
 
-
   @Post('withdraw-bid')
   withdrawBid(@Body() withdrawBidDto: WithdrawBidDto) {
     return this.auctionService.withdrawBid(withdrawBidDto);
@@ -28,6 +28,16 @@ export class AuctionController {
   @Post('withdraw-creator')
   withdrawCreator(@Body() withdrawCreatorDto: WithdrawCreatorDto) {
     return this.auctionService.withdrawCreator(withdrawCreatorDto);
+  }
+
+  @Post('like')
+  like(@Body() likeAuctionDto: LikeAuctionDto) {
+    return this.auctionService.like(likeAuctionDto);
+  }
+
+  @Post('unlike')
+  unlike(@Body() likeAuctionDto: LikeAuctionDto) {
+    return this.auctionService.unlike(likeAuctionDto);
   }
 
   @Get(':id')
