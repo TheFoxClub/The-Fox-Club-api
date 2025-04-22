@@ -275,6 +275,7 @@ export class AuctionService {
     console.log(
       await this.bidRepository.aggregate({
         where: { auctionId: auction.id, bidder, withdrawn: false },
+        _sum: { amount: true },
       }),
     );
 
