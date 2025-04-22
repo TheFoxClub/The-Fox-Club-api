@@ -268,11 +268,17 @@ export class AuctionService {
     }
 
     const agg = await this.bidRepository.aggregate({
-      where: { auctionId, bidder, withdrawn: false },
+      where: { auctionId: auction.id, bidder, withdrawn: false },
       _sum: { amount: true },
     });
 
-    console.log(agg)
+    console.log(
+      await this.bidRepository.aggregate({
+        where: { auctionId: auction.id, bidder, withdrawn: false },
+      }),
+    );
+
+    console.log(agg);
 
     const totalAmount = Number(agg._sum?.amount ?? 0);
     if (totalAmount === 0) {
