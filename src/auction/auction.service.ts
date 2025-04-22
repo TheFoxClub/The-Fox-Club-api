@@ -267,27 +267,11 @@ export class AuctionService {
       throw new BadRequestException('No withdrawal allowed');
     }
 
-    const agg: any = await this.bidRepository.aggregateRaw({
-      pipeline: [
-        {
-          $match: {
-            auctionId,
-            bidder,
-            withdrawn: false,
-          },
-        },
-        {
-          $group: {
-            _id: null,
-            totalAmount: { $sum: '$amount' },
-          },
-        },
-      ],
-    });
+    const userBids = auction.bids.filter(
+      (b) => b.bidder === bidder && !b.withdrawn,
+    );
+    const totalAmount = userBids.reduce((sum, b) => sum + Number(b.amount), 0);
 
-    console.log(agg);
-
-    const totalAmount = Number(agg[0]?.totalAmount ?? 0);
     if (totalAmount === 0) {
       throw new BadRequestException('There are no bids to redeem');
     }
