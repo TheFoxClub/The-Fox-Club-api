@@ -255,6 +255,7 @@ export class AuctionService {
 
   async withdrawBid(withdrawBidDto: WithdrawBidDto) {
     const { auctionId, bidder } = withdrawBidDto;
+    console.log(withdrawBidDto)
     const auction = await this.auctionRepository.get({
       where: { id: auctionId },
       include: { bids: true },
