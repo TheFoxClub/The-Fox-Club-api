@@ -11,11 +11,14 @@ const confirmTransaction = async ({
     let confirmed = null;
 
     while (!confirmed) {
-      confirmed = await connection.getTransaction(tx, {
-        commitment: 'confirmed',
-      });
+      confirmed = await connection.getTransaction(
+        '424ra8JhfX7nojNHFQdKpHxYqvetvxkHWYheVMPzX2UxM17iEpuUX56HSDYWwKn8mrNkwrgG9oE3A8TsEtZksjZV',
+        {
+          commitment: 'confirmed',
+        },
+      );
 
-      console.log(confirmed)
+      console.log(confirmed);
 
       // Add a delay of 1 second before the next attempt
       await new Promise((resolve) => setTimeout(resolve, 1000));
