@@ -17,4 +17,7 @@ export class BidRepository {
 
   aggregate = this.prisma.bid.aggregate;
 
+  aggregateRaw = this.prisma.bid.aggregateRaw;
+
+
 }
