@@ -17,8 +17,7 @@ export class UserService {
     private readonly raffleEntryRepository: RaffleEntryRepository,
     private readonly raffleVerifiedRepository: RaffleVerifiedRepository,
     private readonly auctionRepository: AuctionRepository,
-    private readonly bidRepository: BidRepository
-
+    private readonly bidRepository: BidRepository,
   ) {}
 
   async getAll() {
@@ -106,8 +105,6 @@ export class UserService {
             .candyId,
       };
     });
-
-    
   }
 
   async profile(wallet: string) {
@@ -209,20 +206,6 @@ export class UserService {
       },
     });
 
-    const auctionsToWithdraw = await this.auctionRepository.getAll({
-      where: {
-        status: AuctionStatus.ENDED,
-        highestBidder: { not: wallet },
-        bids: {
-          some: {
-            bidder: wallet,
-            withdrawn: false,
-          },
-        },
-      },
-      include: { bids: true },
-    });
-
     const user = await this.userRepository.get({
       where: {
         wallet,
@@ -232,7 +215,6 @@ export class UserService {
     return {
       auctionsCreated,
       favouriteAuctions,
-      auctionsToWithdraw,
       user,
     };
   }

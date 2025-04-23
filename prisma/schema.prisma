@@ -116,9 +116,8 @@ model Bid {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   auction   Auction  @relation(fields: [auctionId], references: [id])
   auctionId String   @db.ObjectId
-  bidder    String
+  bidder    String   @unique
   amount    Float
   tx        String   @unique
-  withdrawn Boolean  @default(false)
   createdAt DateTime @default(now())
 }

@@ -2,7 +2,6 @@ import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { CreateAuctionDto } from './dto/create-auction.dto';
 import { AuctionService } from './auction.service';
 import { CreateBidDto } from './dto/create-bid.dto';
-import { WithdrawBidDto } from './dto/withdraw-bid-dto';
 import { WithdrawCreatorDto } from './dto/withdraw-creator-dto';
 import { LikeAuctionDto } from './dto/like-auction.dto';
 
@@ -20,10 +19,6 @@ export class AuctionController {
     return this.auctionService.placeBid(createBidDto);
   }
 
-  @Post('withdraw-bid')
-  withdrawBid(@Body() withdrawBidDto: WithdrawBidDto) {
-    return this.auctionService.withdrawBid(withdrawBidDto);
-  }
 
   @Post('withdraw-creator')
   withdrawCreator(@Body() withdrawCreatorDto: WithdrawCreatorDto) {
