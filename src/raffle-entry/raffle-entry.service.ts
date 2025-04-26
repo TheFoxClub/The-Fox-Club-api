@@ -33,7 +33,7 @@ export class RaffleEntryService {
       }
 
       if (raffle.endTime && new Date() > new Date(raffle.endTime)) {
-        throw new BadRequestException('Raffle já finalizada.');
+        throw new BadRequestException('Raffle already finished.');
       }
 
       const userTickets = await this.raffleEntryRepository.getAll({
@@ -158,7 +158,7 @@ export class RaffleEntryService {
     }
 
     if (raffle.endTime && new Date() > new Date(raffle.endTime)) {
-      throw new BadRequestException('Raffle já finalizada.');
+      throw new BadRequestException('Raffle already finished.');
     }
 
     const userTickets = await this.raffleEntryRepository.getAll({
