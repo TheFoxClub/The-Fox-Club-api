@@ -257,6 +257,20 @@ export class AuctionService {
       });
     }
 
+    const now = new Date();
+    const timeRemaining = auction.endTime.getTime() - now.getTime();
+    const fiveMinutesMs = 5 * 60 * 1000;
+
+    if (timeRemaining <= fiveMinutesMs) {
+      const diff = fiveMinutesMs - timeRemaining;
+      const newEndTime = new Date(auction.endTime.getTime() + diff);
+
+      await this.auctionRepository.update({
+        where: { id: auctionId },
+        data: { endTime: newEndTime },
+      });
+    }
+
     return bid;
   }
 
